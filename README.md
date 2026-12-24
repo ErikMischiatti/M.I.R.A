@@ -68,6 +68,12 @@ mira-tune         # standalone tuning and previews
 
 The repository's `./bin/mira`, `./bin/mira-notch` and `./bin/mira-tune` launchers also work without activating the environment. See [system libraries and PATH setup](docs/development.md).
 
+On native Linux Wayland with `DISPLAY` set, all three launchers try Qt's
+`xcb` plugin first for notch positioning, then Wayland. Native Wayland leaves
+placement to the compositor, which may centre the notch. Explicit
+`QT_QPA_PLATFORM` choices take precedence. See
+[Linux notch placement](docs/development.md#linux-notch-placement) for a live comparison and dependencies.
+
 ### Native Windows — PowerShell
 
 ```powershell

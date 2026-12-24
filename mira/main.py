@@ -194,6 +194,7 @@ def main(argv: list[str] | None = None, *, claim=claim_runtime):
     _load_runtime_components()
     configure_desktop_platform()
     app = QApplication(sys.argv[:1] + qt_arguments)
+    print(f"[display] Qt platform: {app.platformName()}")
 
     # Composition runs on the Qt main thread, before any widget exists.
     # `QtScheduler` binds whichever thread builds it as the serialized context,
