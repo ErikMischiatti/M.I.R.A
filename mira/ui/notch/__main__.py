@@ -40,9 +40,10 @@ from mira.ui.notch.config_store import ConfigSession, NotchSettings
 from mira.ui.notch.debug_window import NotchDebugWindow
 from mira.ui.notch.notch_window import NotchWindow
 from mira.ui.notch.presentation import NotchPresenter
+from mira.ui.notch.presence import window_bounds
 from mira.ui.notch.startup import bind_presenter, build_notch
 from mira.ui.notch.screen_selection import desktop_bounds, distance_squared_to_desktop_centre
-from mira.ui.notch.screens import monitor_identity, rect_from_qrect
+from mira.ui.notch.screens import rect_from_qrect
 
 
 @dataclass
@@ -135,11 +136,14 @@ def print_screens(app: QApplication, notch: NotchWindow):
         if screen is app.primaryScreen():
             marks.append("primary")
         print(
-            f"[notch]   {monitor_identity(screen).label!r} geometry={screen.geometry().getRect()} "
-            f"available={screen.availableGeometry().getRect()} "
+            f"[notch]   {screen.name()!r} geometry={screen.geometry().getRect()} "
+            f"dpr={screen.devicePixelRatio()} available={screen.availableGeometry().getRect()} "
             f"centre=({area.center_x}, {area.y + area.height / 2.0}) "
             f"d2={distance_squared_to_desktop_centre(area, desktop):.0f} {' '.join(marks)}"
         )
+    if notch.tracked_screen is not None:
+        area = rect_from_qrect(notch.tracked_screen.geometry())
+        print(f"[notch] requested bounds: {window_bounds(area, notch.notch_geometry)}")
     selection = notch.selection
     if selection is not None:
         print(f"[notch] monitor selection: {selection.mode.value}")

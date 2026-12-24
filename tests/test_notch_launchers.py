@@ -206,3 +206,19 @@ def test_requiring_native_windows_never_silently_falls_back(fake_repo):
     assert result.returncode == 1
     assert 'Native Windows environment missing' in result.stderr
     assert '-m' not in result.stdout
+
+
+def test_tuner_configures_platform_before_qt(monkeypatch):
+    from mira.ui.notch import __main__ as tuner
+
+    events = []
+
+    def start_qt(argv):
+        events.append("Qt started")
+        raise SystemExit(0)
+
+    monkeypatch.setattr(tuner, "configure_desktop_platform", lambda: events.append("configured"))
+    monkeypatch.setattr(tuner, "QApplication", start_qt)
+    with pytest.raises(SystemExit):
+        tuner.main(["--tune"])
+    assert events == ["configured", "Qt started"]

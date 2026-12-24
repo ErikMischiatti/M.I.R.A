@@ -487,6 +487,54 @@ short lived development, `exp/<name>` for experiments, and `integration/<name>`
 for temporary reconciliation. No permanent develop branch is needed.
 Consult [consolidation.md](consolidation.md) before deleting historical branches.
 
+### Linux notch placement
+
+The first of `mira` and `mira-notch` to acquire the runtime chooses Qt's
+platform before creating QApplication. Later requests reuse that process.
+The standalone tuner uses the same policy. An existing `QT_QPA_PLATFORM`
+(including `offscreen`) wins. Native X11 keeps Qt's default.
+
+On native Linux, `XDG_SESSION_TYPE=wayland` (or `WAYLAND_DISPLAY` when the
+session type is unset) plus a nonempty `DISPLAY` selects Qt's ordered
+`xcb;wayland` list. Qt tries the X display, normally XWayland, and can fall
+back to Wayland if xcb cannot initialize. Without an X display Qt keeps
+its default. At least one usable graphical backend is required. Forcing
+`xcb` alone disables fallback and may abort startup if unavailable.
+
+Ordinary Wayland top-level windows cannot require absolute desktop
+coordinates. A compositor may centre the notch despite a correct monitor
+choice and move request. XWayland permits X11 position requests, but window
+manager rules, output names and fractional scaling can differ. Check the
+actual result on your compositor before relying on it.
+
+Quit the shared runtime first. Run these individually in a desktop terminal,
+using Ctrl+C and waiting for exit between launches. A forwarded request
+doesn't test a new backend. Skip explicit backends unavailable in your session.
+
+```bash
+env | grep -E '^(XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|DISPLAY|WAYLAND_DISPLAY|QT_QPA_PLATFORM)='
+command -v Xwayland
+ldd venv/lib/python3.12/site-packages/PySide6/Qt/plugins/platforms/libqxcb.so
+QT_QPA_PLATFORM=wayland ./bin/mira-notch
+QT_QPA_PLATFORM=xcb ./bin/mira-notch
+env -u QT_QPA_PLATFORM ./bin/mira-notch
+env -u QT_QPA_PLATFORM ./bin/mira-tune --notch-only
+```
+
+Check the reported Qt platform. Repeat the last command with each explicit
+backend to compare logical screen geometry, device pixel ratio, primary
+and selected screens, preference fallback and requested window bounds.
+Compare those bounds with visible placement. The requested rectangle
+includes the expanded state even when compact. Use full screen geometry,
+including its origin, without multiplying by the device pixel ratio.
+Do not adjust saved offsets to compensate for compositor placement.
+
+On Ubuntu, the X path requires an active X server (typically the `xwayland`
+package under Wayland) and Qt xcb runtime libraries. Check for missing
+libraries with the command above. Common packages include `libxcb-cursor0`,
+`libxcb-icccm4` and `libxcb-keysyms1`. A connection failure alone does
+not establish that a library is missing.
+
 ### WSLg desktop limitations
 
 On WSLg, all three launchers prefer Qt's `xcb` backend when `DISPLAY` is

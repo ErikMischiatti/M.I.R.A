@@ -114,7 +114,11 @@ def test_main_connects_every_shutdown_before_running(monkeypatch, argv, surface)
     runtime = FakeApplicationRuntime()
 
     class FakeQApplication:
+        def platformName(self):
+            return "offscreen"
+
         def __init__(self, argv):
+            events.append("Qt started")
             self.aboutToQuit = FakeSignal()
 
         def exec(self):
@@ -134,6 +138,7 @@ def test_main_connects_every_shutdown_before_running(monkeypatch, argv, surface)
             events.append("desktop.shutdown")
 
     built_with = []
+    monkeypatch.setattr(main_module, "configure_desktop_platform", lambda: events.append("platform configured"))
     monkeypatch.setattr(main_module, "QApplication", FakeQApplication)
     monkeypatch.setattr(main_module, "build_application",
                         lambda **options: (built_with.append(sorted(options)), runtime)[1])
@@ -152,6 +157,8 @@ def test_main_connects_every_shutdown_before_running(monkeypatch, argv, surface)
     # and the runtime stops answering and gives up its lock last.
     assert events == [
         f"claim {surface}",
+        "platform configured",
+        "Qt started",
         f"desktop built ({surface})",
         # Before anything shows: the slow device enumeration, no capture;
         # then the sounds load, so the first one never waits.
@@ -228,6 +235,9 @@ def _run_main_capturing_notch_settings(monkeypatch, argv=("--notch",)):
             pass
 
     class FakeQApplication:
+        def platformName(self):
+            return "offscreen"
+
         def __init__(self, argv):
             self.aboutToQuit = FakeSignal()
 
